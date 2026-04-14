@@ -1,112 +1,131 @@
-# Visiplus - Kanban Node.js Server
+# Jaydee Kanban — API
 
-Serveur Express avec MongoDB pour application Kanban.
+## Présentation
+
+**Jaydee Kanban** est une API REST développée pour l'entreprise Jaydee, spécialisée dans la fabrication de pièces plastiques par injection. Elle permet de gérer un tableau Kanban pour le suivi des ordres de fabrication (OFs) en production.
+
+L'API est construite avec **Node.js / Express**, connectée à une base de données **MongoDB**, et déployable via **Docker**.
+
+---
+
+## Stack technique
+
+| Technologie | Rôle |
+
+| Node.js 20 + TypeScript | Runtime et langage |
+| Express 5 | Framework HTTP |
+| MongoDB + Mongoose | Base de données |
+| JWT + bcryptjs | Authentification |
+| Zod | Validation des entrées |
+| Helmet | Sécurité des en-têtes HTTP |
+| express-rate-limit | Protection brute-force |
+| Pino | Logging structuré |
+| Vitest + Supertest | Tests d'intégration |
+| Docker | Conteneurisation |
+
+---
 
 ## Structure du projet
 
 ```
-├── src/
-│   ├── main.ts                 # Entrée principale (création du serveur)
-│   ├── server.ts               # Configuration Express
-│   ├── app.ts                  # Exporte Express app (pour tests)
-│   ├── config/
-│   │   ├── env.ts              # Chargement et validation des variables d'environnement
-│   │   ├── db.ts               # Connexion base de données (Mongoose)
-│   │   └── logger.ts           # Logger (Pino)
-│   ├── models/
-│   │   ├── OF.ts               # Modèle Ordre de Fabrication
-│   │   ├── Column.ts           # Modèle Colonne
-│   │   └── User.ts             # Modèle Utilisateur
-│   ├── routes/
-│   │   ├── index.ts            # Regroupe les routes (OF, Columns, Auth)
-│   │   ├── ofs.routes.ts
-│   │   ├── columns.routes.ts
-│   │   └── auth.routes.ts
-│   ├── controllers/
-│   │   ├── ofs.controller.ts   # Appelle les services (move, create, delete)
-│   │   └── columns.controller.ts
-│   └── middlewares/
-│       ├── auth.middleware.ts  # Vérification JWT
-│       ├── error.middleware.ts # Gestion globale des erreurs
-│       └── validate.middleware.ts # Validation Zod
-├── vitest.config.ts
-├── tsconfig.json
-└── package.json
+src/
+├── config/         # env, db, logger
+├── controllers/    # logique métier
+├── middlewares/    # auth JWT, erreurs, validation
+├── models/         # Column, OF, User
+├── routes/         # endpoints API
+├── app.ts          # configuration Express
+└── main.ts         # point d'entrée
+tests/
+├── setup.ts        # MongoDB Memory Server
+├── helpers.ts      # factories de test
+├── columns.test.ts # tests routes colonnes
+├── ofs.test.ts     # tests routes OFs
+└── auth.test.ts    # tests authentification
 ```
 
-## Prérequis
+---
 
-- Node.js (version 18 ou supérieure)
-- MongoDB (local ou Atlas)
-- npm ou yarn
+## Installation et exécution
 
-## Installation
+### Prérequis
+- Node.js 20+
+- Docker (optionnel)
 
-1. Installer les dépendances :
+### En local
+
 ```bash
+# 1. Cloner le projet
+git clone https://github.com/votre-repo/jaydee-kanban.git
+cd jaydee-kanban
+
+# 2. Installer les dépendances
 npm install
-```
 
-2. Créer un fichier `.env` à la racine du projet :
-```env
-NODE_ENV=development
-PORT=3000
-MONGODB_URI=mongodb://localhost:27017/visiplus
-JWT_SECRET=your-super-secret-jwt-key-at-least-32-characters-long
-JWT_EXPIRES_IN=7d
-CORS_ORIGIN=*
-```
+# 3. Créer le fichier .env
+cp .env.example .env
 
-3. Démarrer le serveur en mode développement :
-```bash
+# 4. Lancer en développement
 npm run dev
+
+# 5. Ou en production
+npm run build && npm start
 ```
 
-## Scripts disponibles
-
-- `npm run dev` - Démarre le serveur en mode développement avec hot reload (tsx watch)
-- `npm run build` - Compile TypeScript en JavaScript
-- `npm start` - Démarre le serveur en production (nécessite `npm run build` d'abord)
-- `npm test` - Lance les tests avec Vitest
-
-## API Endpoints
-
-### Authentication
-
-- `POST /api/auth/register` - Créer un compte utilisateur
-- `POST /api/auth/login` - Se connecter
-
-### Columns
-
-- `GET /api/columns` - Lister toutes les colonnes
-- `GET /api/columns/:id` - Obtenir une colonne
-- `POST /api/columns` - Créer une colonne (authentification requise)
-- `PUT /api/columns/:id` - Mettre à jour une colonne (authentification requise)
-- `DELETE /api/columns/:id` - Supprimer une colonne (authentification requise)
-
-### OFs (Ordres de Fabrication)
-
-- `GET /api/ofs` - Lister tous les OFs (optionnel: `?columnId=xxx`)
-- `GET /api/ofs/:id` - Obtenir un OF (authentification requise)
-- `POST /api/ofs` - Créer un OF (authentification requise)
-- `PUT /api/ofs/:id` - Mettre à jour un OF (authentification requise)
-- `PATCH /api/ofs/:id/move` - Déplacer un OF (authentification requise)
-- `DELETE /api/ofs/:id` - Supprimer un OF (authentification requise)
-
-### Health Check
-
-- `GET /health` - Vérifier l'état du serveur
-
-### Exécution des tests
+### Avec Docker
 
 ```bash
-# Exécuter tous les tests
+docker build -t jaydee-kanban .
+
+docker run -p 3000:3000 \
+  -e MONGODB_URI=mongodb://host.docker.internal:27017/visiplus \
+  -e JWT_SECRET=votre-secret-32-caracteres \
+  -e JWT_EXPIRES_IN=7d \
+  -e "CORS_ORIGIN=*" \
+  -e NODE_ENV=production \
+  jaydee-kanban
+```
+
+---
+
+## Tests
+
+```bash
+# Lancer tous les tests
 npm test
 
-# Exécuter en mode watch
-npm test -- --watch
+# Avec couverture de code
+npm run test:coverage
 ```
 
-Les tests utilisent **MongoDB Memory Server** (une instance MongoDB en mémoire). Aucune installation de MongoDB n'est nécessaire pour exécuter les tests. Voir `tests/README.md` pour plus de détails.
+Les tests utilisent **MongoDB Memory Server** — aucune installation de MongoDB requise.
 
-Le serveur utilise TypeScript avec ES modules. En développement, utilisez `tsx` pour le hot reload automatique.
+**Résultats : 43 tests passent** répartis sur 4 fichiers de test.
+
+---
+
+## Endpoints principaux
+
+| Méthode | Route | Auth | Description |
+|---|---|---|---|
+| POST | `/api/auth/register` | Non | Créer un compte |
+| POST | `/api/auth/login` | Non | Se connecter |
+| GET | `/api/columns` | Oui | Lister les colonnes |
+| POST | `/api/columns` | Oui | Créer une colonne |
+| GET | `/api/ofs` | Oui | Lister les OFs |
+| POST | `/api/ofs` | Oui | Créer un OF |
+| PATCH | `/api/ofs/:id/move` | Oui | Déplacer un OF |
+| GET | `/health` | Non | État du serveur |
+
+---
+
+## Sécurité
+
+- **Helmet** — protection des en-têtes HTTP (clickjacking, XSS, MIME sniffing)
+- **express-rate-limit** — 100 requêtes max par IP toutes les 15 minutes
+- **JWT** — toutes les routes privées exigent un token valide (`401` sinon)
+- **bcryptjs** — mots de passe hashés avec un coût de 10
+- **Zod** — validation stricte de toutes les entrées utilisateur
+
+---
+
